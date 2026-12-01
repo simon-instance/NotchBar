@@ -311,7 +311,7 @@ flowchart LR
 
 ## Privacy
 
-- **Stays on your Mac.** Everything NotchBar reads stays on your Mac. The only network request is weather, once you turn it on, and the location it sends is rounded to about a kilometre.
+- **Stays on your Mac.** Everything NotchBar reads stays on your Mac. The only network requests are weather, once you turn it on, and the Rain tab while it's open (the place's coordinates go to Open-Meteo, radar tiles come from RainViewer). Your current location is rounded to about a kilometre.
 - **No content.** NotchBar sees that an app uses the microphone, never what it hears.
 - **Camera.** The camera runs only while the camera glance is on screen. Nothing is recorded or saved.
 - **No secrets.** NotchBar never reads passwords, tokens or keychain items.
@@ -414,6 +414,7 @@ Sources/NotchBar/
     Activity/   CPU, memory, network, disk and top processes, sampled while visible
     Camera/     The camera glance, running only while it's visible
     Weather/    Opt-in weather from Open-Meteo
+    RainForecast/ Place search, radar map and 24-hour rain chart, loaded while visible
     MenuBar/    The menu bar organizer
     Dictation/  Shows dictation apps like Handy while they listen
     Clipboard/  Clipboard history

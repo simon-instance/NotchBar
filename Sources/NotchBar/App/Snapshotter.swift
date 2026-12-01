@@ -190,6 +190,15 @@ enum Snapshotter {
         render("21-activity", configure: expanded(.activity))
         render("22-localsend", configure: expanded(.localsend))
         render("23-camera") { $0.isExpanded = true; $0.tab = .home; $0.toggleCamera() }
+        render("24-rain") { vm in
+            let hour = Calendar.current.dateInterval(of: .hour, for: now)?.start ?? now
+            let rain: [Double] = [0, 0, 0, 0.2, 0.9, 2.4, 3.1, 1.6, 0.6, 0.1, 0, 0, 0, 0, 0, 0.3, 0.7, 0.4, 0, 0, 0, 0, 0, 0]
+            let samples = rain.enumerated().map { PrecipitationSample(start: hour.addingTimeInterval(Double($0.offset) * 3600), mmPerHour: $0.element) }
+            vm.rain.setPreview(PrecipitationForecast(samples: samples, source: .openMeteo, timeZone: .current, fetched: now),
+                               location: .fallback)
+            vm.isExpanded = true
+            vm.tab = .rain
+        }
     }
 
     private static func sampleArtwork() -> NSImage {

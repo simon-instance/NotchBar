@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// A borderless panel pinned over the notch. It never takes focus, so clicking the notch
-/// doesn't pull you out of the app you're in.
+/// doesn't pull you out of the app you're in. The one exception is typing a place in the
+/// Rain tab: then it takes the keyboard, without activating NotchBar, until you're done.
 final class NotchPanel: NSPanel {
     init(contentRect: NSRect) {
         super.init(contentRect: contentRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -20,7 +21,10 @@ final class NotchPanel: NSPanel {
         appearance = NSAppearance(named: .darkAqua)
     }
 
-    override var canBecomeKey: Bool { false }
+    /// Set while a text field in the notch needs typing.
+    var acceptsKeyboard = false
+
+    override var canBecomeKey: Bool { acceptsKeyboard }
     override var canBecomeMain: Bool { false }
 }
 

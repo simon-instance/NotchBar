@@ -20,7 +20,7 @@ struct Weather: Equatable {
         case 2: return ("Partly Cloudy", "cloud.sun.fill", "cloud.moon.fill")
         case 3: return ("Cloudy", "cloud.fill", "cloud.fill")
         case 45, 48: return ("Fog", "cloud.fog.fill", "cloud.fog.fill")
-        case 51...57: return ("Drizzle", "cloud.drizzle.fill", "cloud.drizzle.fill")
+        case 52...57: return ("Drizzle", "cloud.drizzle.fill", "cloud.drizzle.fill")
         case 61...67, 80...82: return ("Rain", "cloud.rain.fill", "cloud.rain.fill")
         case 71...77, 85, 86: return ("Snow", "cloud.snow.fill", "cloud.snow.fill")
         case 95...99: return ("Thunderstorms", "cloud.bolt.rain.fill", "cloud.bolt.rain.fill")

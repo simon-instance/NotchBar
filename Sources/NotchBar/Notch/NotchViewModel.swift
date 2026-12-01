@@ -6,7 +6,7 @@ import ApplicationServices
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case home, media, claude, timer, clipboard, calendar, activity, localsend
+        case home, media, claude, timer, clipboard, calendar, activity, localsend, rain
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -68,6 +68,9 @@ final class NotchViewModel: ObservableObject {
     /// The camera glance from the header's camera button. It replaces the tab's content and
     /// turns off whenever the notch closes or another tab is picked.
     @Published private(set) var showsCamera = false
+    /// The Rain tab's search field is taking typing. The notch's window only takes the
+    /// keyboard while this is on, and stays open until a click lands elsewhere.
+    @Published private(set) var wantsKeyboard = false
     /// Leaves the notch out of screenshots, screen recordings and screen sharing.
     @Published var hideFromScreenshots: Bool { didSet { UserDefaults.standard.set(hideFromScreenshots, forKey: "hideFromScreenshots") } }
 
@@ -82,6 +85,7 @@ final class NotchViewModel: ObservableObject {
     let activity: ActivityMonitor
     let camera = CameraGlance()
     let localSend = LocalSendStore()
+    let rain = RainForecastStore()
 
     static let openSpring = Animation.spring(response: 0.42, dampingFraction: 0.76)
     static let closeSpring = Animation.spring(response: 0.36, dampingFraction: 0.95)
@@ -123,6 +127,12 @@ final class NotchViewModel: ObservableObject {
             .sink { [weak self] expanded, tab in
                 guard let self else { return }
                 activity.setActive(expanded && (tab == .activity || (tab == .home && self.isEnabled(.activity))))
+            }
+            .store(in: &bag)
+        // The rain forecast and radar only load while the Rain tab is on screen.
+        Publishers.CombineLatest3($isExpanded, $tab, $showsCamera)
+            .sink { [weak self] expanded, tab, showsCamera in
+                self?.rain.setActive(expanded && tab == .rain && !showsCamera)
             }
             .store(in: &bag)
         // The camera runs only while its preview can be seen.
@@ -213,6 +223,7 @@ final class NotchViewModel: ObservableObject {
         case .home: content = 346
         case .calendar, .activity: content = 222
         case .localsend: content = 200
+        case .rain: content = 330
         default: content = 150
         }
         // A toast gets its own strip below the content instead of covering it.
@@ -283,19 +294,33 @@ final class NotchViewModel: ObservableObject {
     }
 
     func select(_ tab: Tab) {
+        endTyping()
         withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
             self.tab = tab
             showsCamera = false
         }
     }
 
+    /// Lets the notch take the keyboard, for typing a place in the Rain tab.
+    func beginTyping() {
+        isSticky = true
+        wantsKeyboard = true
+    }
+
+    func endTyping() {
+        guard wantsKeyboard else { return }
+        wantsKeyboard = false
+    }
+
     /// The header's camera button: a quick look in the camera, or back to the tab.
     func toggleCamera() {
+        endTyping()
         withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { showsCamera.toggle() }
     }
 
     func close() {
         isSticky = false
+        endTyping()
         withAnimation(Self.closeSpring) {
             isExpanded = false
             showsCamera = false

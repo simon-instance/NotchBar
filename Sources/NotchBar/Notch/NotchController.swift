@@ -23,6 +23,8 @@ final class NotchController {
     private var collapseWork: DispatchWorkItem?
     private var observers: Set<AnyCancellable> = []
     private var sensorUpdateQueued = false
+    /// The app that had the keyboard before the notch took it, to hand it back afterwards.
+    private var keyboardOwner: NSRunningApplication?
 
     init(vm: NotchViewModel) {
         self.vm = vm
@@ -48,6 +50,10 @@ final class NotchController {
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.expansionChanged(expanded) } }
         }
         .store(in: &observers)
+        vm.$wantsKeyboard.removeDuplicates().dropFirst().sink { [weak self] wants in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.keyboardChanged(wants) } }
+        }
+        .store(in: &observers)
         vm.$hideFromScreenshots.removeDuplicates().sink { [weak self] hidden in
             guard let self else { return }
             // Windows that aren't shared are left out of screen capture by every screenshot
@@ -57,6 +63,21 @@ final class NotchController {
         }
         .store(in: &observers)
         updateSensor()
+    }
+
+    /// A non-activating panel can take the keyboard without bringing NotchBar forward, the
+    /// way Spotlight does. Afterwards the app you were in gets it back.
+    private func keyboardChanged(_ wants: Bool) {
+        if wants {
+            keyboardOwner = NSWorkspace.shared.frontmostApplication
+            panel.acceptsKeyboard = true
+            panel.makeKey()
+        } else {
+            panel.makeFirstResponder(nil)
+            panel.acceptsKeyboard = false
+            if let owner = keyboardOwner, owner != NSRunningApplication.current { owner.activate() }
+            keyboardOwner = nil
+        }
     }
 
     private func layout() {
@@ -175,13 +196,13 @@ final class NotchController {
             vm.isSticky = false
             collapseWork?.cancel()
             collapseWork = nil
-        } else if collapseWork == nil && !vm.isSticky {
+        } else if collapseWork == nil && !vm.isSticky && !vm.wantsKeyboard {
             // Close shortly after the pointer leaves, unless it comes back.
             let work = DispatchWorkItem { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.collapseWork = nil
-                    if !self.pointerIsInside() && !self.vm.isMenuOpen { self.vm.close() }
+                    if !self.pointerIsInside() && !self.vm.isMenuOpen && !self.vm.wantsKeyboard { self.vm.close() }
                 }
             }
             collapseWork = work

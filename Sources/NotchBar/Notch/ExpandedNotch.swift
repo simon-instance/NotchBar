@@ -42,6 +42,7 @@ struct ExpandedNotch: View {
         case .calendar: CalendarPanel(calendar: vm.calendar)
         case .activity: ActivityPanel(monitor: vm.activity)
         case .localsend: LocalSendPanel(store: vm.localSend)
+        case .rain: RainForecastPanel(vm: vm, store: vm.rain)
         }
     }
 
@@ -136,6 +137,7 @@ struct ExpandedNotch: View {
         case .calendar: Image(systemName: "calendar").font(.system(size: 11, weight: .semibold))
         case .activity: Image(systemName: "gauge.with.dots.needle.33percent").font(.system(size: 11, weight: .semibold))
         case .localsend: Image(systemName: "paperplane.fill").font(.system(size: 10.5, weight: .semibold))
+        case .rain: Image(systemName: "cloud.rain.fill").font(.system(size: 10.5, weight: .semibold))
         }
     }
 }
